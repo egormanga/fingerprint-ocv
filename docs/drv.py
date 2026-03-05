@@ -47,7 +47,7 @@ cmd_passthru_int_value_in = 69
 cmd_get_state = 80
 cmd_get_msos = 170
 
-dev = usb.core.find(idVendor=0x10a5, idProduct=0x9201)
+dev = usb.core.find(idVendor=0x10a5, idProduct=0xa900)
 dev.reset()
 cfg = dev.get_active_configuration()
 intf = cfg[(0,0)]

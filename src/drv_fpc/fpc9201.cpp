@@ -62,7 +62,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #define CTRL_HOST_TO_DEVICE 0x40
 #define CTRL_DEVICE_TO_HOST 0xC0
-#define SENSOR_WIDTH 112
+#define SENSOR_WIDTH 128
 #define SENSOR_HEIGHT 88
 
 namespace  fpc9201 {
@@ -99,17 +99,17 @@ static void start(fingerpp::Manager* manager, fingerpp::USBDeviceInfo* info, USB
 static
 cv::Mat load_data_and_proc(const std::vector<unsigned char>& pixels)
 {
-    cv::Mat raw{cv::Size{112, 88}, CV_8UC1};
+    cv::Mat raw{cv::Size(SENSOR_WIDTH, SENSOR_HEIGHT), CV_8UC1};
     memcpy(raw.data, pixels.data(), pixels.size());
 
-    cv::Mat eqh{cv::Size{112, 88}, CV_8UC1};
+    cv::Mat eqh{cv::Size(SENSOR_WIDTH, SENSOR_HEIGHT), CV_8UC1};
     cv::equalizeHist(raw, eqh);
 
-    cv::Mat gam{cv::Size(112, 88), CV_8UC1};
+    cv::Mat gam{cv::Size(SENSOR_WIDTH, SENSOR_HEIGHT), CV_8UC1};
     cvext::gamma<unsigned char>(eqh, gam, 1.5);
 
-    cv::Mat img{cv::Size(224, 176), CV_8UC1};
-    cv::resize(gam, img, {224, 176});
+    cv::Mat img{cv::Size(SENSOR_WIDTH, SENSOR_HEIGHT), CV_8UC1};
+    cv::resize(gam, img, {SENSOR_WIDTH*2, SENSOR_HEIGHT*2});
     return img;
 }
 
@@ -1602,25 +1602,23 @@ protected:
         libusb_device_handle* handle = _handle.get();
         unsigned char* data = &_control_buffer[LIBUSB_CONTROL_SETUP_SIZE];
 
-        printf("Version %d.%d.%d.%d\n", 
-            data[0], data[1], 
-            data[2], data[3]);
-        
-        // 21.26.2.x
-        if (data[0] != 21 || data[1] != 26 || data[2] != 2) {
+        printf("Version %d.%d.%d.%d\n", data[0], data[1], data[2], data[3]);
+
+        // 22.26.2.x
+        if (data[0] != 22 || data[1] != 26 || data[2] != 2) {
             jinx_log_error() << "firmware version mismatch\n";
             return async_return();
         }
 
         // init
-        libusb_fill_control_setup( _control_buffer, CTRL_HOST_TO_DEVICE, cmd_init, 0x0001, 0x0000, 4);
-        
+        libusb_fill_control_setup(_control_buffer, CTRL_HOST_TO_DEVICE, cmd_init, 0x0001, 0x0000, 4);
+
         data[0] = 0x10;
         data[1] = 0x2f;
         data[2] = 0x11;
         data[3] = 0x17;
-        return *this 
-            / _control_transfer(handle, _control_buffer, std::chrono::seconds(30)) 
+        return *this
+            / _control_transfer(handle, _control_buffer, std::chrono::seconds(30))
             / &WorkerControl::spawn;
     }
 
@@ -1943,7 +1941,7 @@ static void device_attached(fingerpp::Manager* manager, fingerpp::USBDeviceInfo*
 
 static fingerpp::USBDeviceInfo _device {
     ._vendor = 0x10a5,
-    ._product = 0x9201,
+    ._product = 0xa900,
     ._callback = device_attached
 };
 

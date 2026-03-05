@@ -53,7 +53,7 @@ public:
 
 protected:
     Async init() override {
-        syslog(LOG_AUTH | LOG_INFO, "namager starting");
+        syslog(LOG_AUTH | LOG_INFO, "manager starting");
         return AsyncDBusObject::init();
     }
 
